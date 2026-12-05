@@ -1,6 +1,6 @@
 # StudySync
 
-**Live demo: https://studysync-tau-blue.vercel.app** (create a room, then open the invite link in a second window)
+**Live demo: https://studysync-rooms.vercel.app** (create a room, then open the invite link in a second window)
 
 > The free sync server sleeps when idle, so the first load can take up to a minute.
 
