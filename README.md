@@ -11,6 +11,12 @@ A real-time collaborative study room. Share one link and your group gets:
 
 No sign-up: pick a name, create a room, share the link.
 
+![Whiteboard with two teammates' live cursors](docs/whiteboard.jpg)
+
+| Task board | Shared notes |
+|---|---|
+| ![Task board](docs/board.jpg) | ![Shared notes](docs/notes.jpg) |
+
 ## How it works
 
 ```
@@ -46,7 +52,7 @@ and saves atomically (write temp file, then rename).
 - **Realtime**: Yjs, `@hocuspocus/provider`, y-indexeddb
 - **Editor**: Tiptap 3 with the Collaboration and CollaborationCaret extensions
 - **Whiteboard**: hand-written SVG renderer (no canvas library)
-- **Server**: Node.js, Hocuspocus 4, file-based persistence
+- **Server**: Node.js, Hocuspocus 4, MongoDB (or local files) for persistence
 
 ## Run it locally
 
@@ -65,7 +71,8 @@ To see collaboration on one machine, open the room in a normal window and a priv
 or run a simulated teammate who moves a card, adds a sticky note and waves their cursor:
 
 ```bash
-npm run bot -- <roomId>
+npm run bot -- <roomId>                 # one teammate who edits and waves a cursor
+node scripts/seed-demo.mjs demo-room    # fills a room with sample content and two teammates
 ```
 
 ## Deploy
@@ -73,12 +80,13 @@ npm run bot -- <roomId>
 The web app and the sync server deploy separately, because serverless platforms such as Vercel
 can't hold WebSocket connections open.
 
-1. **Sync server** on Render, Railway or Fly.io:
-   - Root directory: `apps/server`
-   - Build command: `npm install && npm run build`
-   - Start command: `npm start`
-   - Add a persistent disk and set `DATA_DIR` to its mount path, otherwise rooms reset on each deploy.
-2. **Web app** on Vercel:
+1. **Database**: create a free MongoDB Atlas cluster, allow access from anywhere (`0.0.0.0/0`)
+   and copy the connection string. The server saves each room as one document in `studysync.rooms`.
+   Without `MONGODB_URI` it saves to files in `DATA_DIR` instead, which only lasts on a host with a persistent disk.
+2. **Sync server** on Render: *New → Blueprint*, pick this repo, and Render reads [`render.yaml`](render.yaml).
+   Paste the Atlas string as `MONGODB_URI` when asked. (The free plan sleeps after 15 idle minutes;
+   the first visitor waits about a minute while it wakes, and clients reconnect on their own.)
+3. **Web app** on Vercel:
    - Root directory: `apps/web`
    - Environment variable: `NEXT_PUBLIC_SYNC_URL=wss://<your-sync-server-host>`
 
@@ -96,7 +104,6 @@ can't hold WebSocket connections open.
 ## Roadmap
 
 - [ ] Accounts (Better Auth) and private rooms with invite tokens checked in `onAuthenticate`
-- [ ] Postgres persistence via `@hocuspocus/extension-database`
 - [ ] Version history (Yjs snapshots) with "restore this version"
 - [ ] Pomodoro timer synced across the room
 - [ ] Export the whiteboard to PNG and the notes to Markdown

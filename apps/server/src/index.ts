@@ -1,15 +1,15 @@
 import { Server } from "@hocuspocus/server";
 import { Database } from "@hocuspocus/extension-database";
-import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { fileStorage, mongoStorage } from "./storage.js";
 
 const PORT = Number(process.env.PORT ?? 1234);
-const DATA_DIR = resolve(process.env.DATA_DIR ?? "data");
 // Room ids come from the client, so only allow a safe character set (no path traversal).
 const ROOM_ID = /^[A-Za-z0-9_-]{4,64}$/;
 
-await mkdir(DATA_DIR, { recursive: true });
-const fileFor = (room: string) => join(DATA_DIR, `${room}.bin`);
+// Use MongoDB when MONGODB_URI is set, otherwise local files.
+const storage = process.env.MONGODB_URI
+  ? await mongoStorage(process.env.MONGODB_URI, process.env.MONGODB_DB)
+  : await fileStorage(process.env.DATA_DIR ?? "data");
 
 const server = new Server({
   port: PORT,
@@ -28,31 +28,18 @@ const server = new Server({
     if (request.url === "/health") {
       response.writeHead(200, { "Content-Type": "application/json" });
       response.end(JSON.stringify({ ok: true }));
-      // Returning a rejected promise tells Hocuspocus the request is handled.
+      // Rejecting with null tells Hocuspocus the request is handled.
       throw null;
     }
   },
 
   extensions: [
     new Database({
-      // Load the saved Yjs state for a room, or start empty.
-      async fetch({ documentName }) {
-        try {
-          return new Uint8Array(await readFile(fileFor(documentName)));
-        } catch {
-          return null;
-        }
-      },
-      // Save atomically: write to a temp file, then rename over the old one.
-      async store({ documentName, state }) {
-        const target = fileFor(documentName);
-        const tmp = `${target}.tmp`;
-        await writeFile(tmp, state);
-        await rename(tmp, target);
-      },
+      fetch: ({ documentName }) => storage.load(documentName),
+      store: ({ documentName, state }) => storage.save(documentName, state),
     }),
   ],
 });
 
 await server.listen();
-console.log(`StudySync sync server on ws://localhost:${PORT} (data in ${DATA_DIR})`);
+console.log(`StudySync sync server on port ${PORT}, saving to ${storage.name}`);

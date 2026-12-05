@@ -1,0 +1,16 @@
+# Render Blueprint: deploys the Hocuspocus sync server (apps/server).
+# The web app (apps/web) goes on Vercel; see README "Deploy".
+services:
+  - type: web
+    name: studysync-sync
+    runtime: node
+    plan: free
+    rootDir: apps/server
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI
+        sync: false # paste your MongoDB Atlas connection string when Render asks
