@@ -16,6 +16,8 @@ export type Presence = {
   pointer?: { x: number; y: number } | null;
   /** In-progress pen stroke, so others see it while it is being drawn. */
   draft?: { points: number[]; color: string } | null;
+  /** Set while this client is in the room's audio call. */
+  call?: { muted: boolean } | null;
 };
 
 export type Peer = Presence & { clientId: number; isSelf: boolean };

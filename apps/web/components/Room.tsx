@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatars } from "./Avatars";
 import { Board } from "./Board";
+import { CallControls } from "./CallControls";
 import { Logo } from "./Logo";
 import { Notes } from "./Notes";
 import { Whiteboard } from "./Whiteboard";
+import { CallProvider } from "@/lib/call";
 import { loadIdentity, saveIdentity, type Identity } from "@/lib/identity";
 import { ROOM_ID } from "@/lib/ids";
 import { RoomProvider, useRoom, useRoomConnection, useStatus, type Tab } from "@/lib/room";
@@ -43,7 +45,9 @@ export function Room({ roomId }: { roomId: string }) {
 
   return (
     <RoomProvider value={conn}>
-      <RoomView roomId={roomId} />
+      <CallProvider>
+        <RoomView roomId={roomId} />
+      </CallProvider>
     </RoomProvider>
   );
 }
@@ -88,6 +92,7 @@ function RoomView({ roomId }: { roomId: string }) {
         <div className="ml-auto flex items-center gap-3">
           <StatusDot status={status} synced={synced} />
           <Avatars />
+          <CallControls />
           <button
             onClick={copyLink}
             className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700"

@@ -5,6 +5,8 @@ import { fileStorage, mongoStorage } from "./storage.js";
 const PORT = Number(process.env.PORT ?? 1234);
 // Room ids come from the client, so only allow a safe character set (no path traversal).
 const ROOM_ID = /^[A-Za-z0-9_-]{4,64}$/;
+// Biggest WebRTC signalling payload we relay. An SDP offer is a few KB.
+const MAX_SIGNAL_BYTES = 64 * 1024;
 
 // Use MongoDB when MONGODB_URI is set, otherwise local files.
 const storage = process.env.MONGODB_URI
@@ -21,6 +23,15 @@ const server = new Server({
     if (!ROOM_ID.test(documentName)) {
       throw new Error(`Invalid room id: ${documentName}`);
     }
+  },
+
+  async onStateless({ document, payload, connection }) {
+    // Signalling for the audio call. The payload (SDP offers/answers and ICE
+    // candidates) is opaque here: the server only relays it to the room's other
+    // clients, which address each other by awareness client id. Audio itself is
+    // peer-to-peer and never touches this server, and nothing is persisted.
+    if (payload.length > MAX_SIGNAL_BYTES) return;
+    document.broadcastStateless(payload, (other) => other !== connection);
   },
 
   async onRequest({ request, response }) {
